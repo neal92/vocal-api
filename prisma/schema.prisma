@@ -1,0 +1,72 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// User model (optional, for future authentication)
+model User {
+  id        String     @id @default(cuid())
+  email     String     @unique
+  name      String?
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
+
+  translations Translation[]
+
+  @@map("users")
+}
+
+// Translation record - stores each translation request
+model Translation {
+  id              String   @id @default(cuid())
+  
+  // Input
+  audioFileName   String
+  audioFileSize   Int      // in bytes
+  sourceLanguage  String   @db.VarChar(10)
+  targetLanguage  String   @db.VarChar(10)
+  
+  // Output
+  originalText    String   @db.Text
+  translatedText  String   @db.Text
+  audioBase64     String   @db.Text // Store audio as base64
+  
+  // Metadata
+  processingTime  Int      // in milliseconds
+  audioBase64Url  String?  @db.Text
+  
+  // Relations (optional: if you add users)
+  userId          String?
+  user            User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  
+  // Timestamps
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  
+  @@index([createdAt])
+  @@index([userId])
+  @@map("translations")
+}
+
+// Favorite translations (bookmarks)
+model Favorite {
+  id              String   @id @default(cuid())
+  translationId   String   @unique
+  
+  // User tracking (optional)
+  userId          String?
+  
+  // Metadata
+  label           String?  // Custom label for the translation
+  createdAt       DateTime @default(now())
+  
+  @@index([userId])
+  @@map("favorites")
+}
